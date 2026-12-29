@@ -1,0 +1,12 @@
+[
+  {
+    "name": [{"key":"MD","value":"Huawei/NCE"},{"key":"ME","value":"3145892"}],
+    "userLabel": "Beijing-Core-01",
+    "nativeEMSName": "NE-3145892",
+    "owner": "admin",
+    "location": "Beijing",
+    "communicationState": "CS_AVAILABLE",
+    "emsLabel": "Huawei NCE",
+    "additionalInfo": []
+  }
+]

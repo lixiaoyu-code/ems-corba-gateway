@@ -1,0 +1,406 @@
+#ifndef flowDomain_idl
+#define flowDomain_idl
+
+// ********************************
+// *                              *
+// *    flowDomain.idl            *
+// *                              *
+// ********************************
+
+// Include list
+#include "common.idl"
+#include "flowDomainFragment.idl"
+#include "topologicalLink.idl"
+
+#pragma prefix "mtnm.tmforum.org"
+
+  /** 
+   * <a href=../../../supportingDocumentation/SD1-27_Overview_NML-EML_Interface.pdf >SD1-27 Overview of 
+   * NML-EML interface</a>
+   *
+   * <p>This module defines the types that represent resources for 
+   * provisioning connectionless connectivity accross the NMS-EMS 
+   * interface, the flow domain (FD) and matrix flow
+   * domain (MFD).
+   * </p>
+   *
+   * <h5> Version 3.5. </h5>
+   * 
+   * $Id$
+   **/
+
+
+module flowDomain
+{
+  /**
+   * <p> This attribute provides an indication to the NMS about the server layer
+   * connectivity between the MFDs associated to an FD. It shall have one of the 
+   * following values: <br>
+   * CS_UNKNOWN: The connectivity state of the FD is not known by the EMS<br>
+   * CS_FULLY_CONNECTED: all FD Edge CPTPs are reachable to each other<br>
+   * CS_NOT_FULLY_CONNECTED: At least one FD Edge CPTP is not reachable by
+   * another FD Edge CPTP 
+   * </p>
+   **/
+   enum ConnectivityState_T
+   {
+     CS_UNKNOWN,
+
+     CS_FULLY_CONNECTED,
+     CS_NOT_FULLY_CONNECTED
+   };
+  /**
+   * <p> This attribute shall identify (for a "connectivity-aware" EMS) 
+   * the requested operation mode in case not all FPs have potential connectivity 
+   * to one another. If the EMS is not connectivity-aware, this parameter is ignored.
+   * It shall have one of the following values: <br>
+   * CR_IGNORE: in case not all FPs have potential connectivity to one another, 
+   * add all Flow Points regardless of potential connectivity (default value).
+   * CR_REJECT: in case not all FPs have potential connectivity 
+   * to one another, reject the request. <br>
+   *    <br>
+   * </p>
+   **/
+   enum ConnectivityRequirement_T
+   {
+     CR_IGNORE,
+     CR_REJECT
+   };
+
+  /**
+   * <p> This parameter shall identify the role in the flow domain of
+   * the requested CPTPs.
+   * It shall have one of the following values: <br>
+   * CPTPR_FD_EDGE: Return Flow Domain Edge CPTPs. <br>
+   * CPTPR_FD_INTERNAL: Return Flow Domain Internal CPTPs. <br>
+   * CPTPR_ALL: Return all CPTPs. <br>
+   * </p>
+   **/
+   enum CPTP_Role_T
+   {
+     CPTPR_FD_EDGE,
+     CPTPR_FD_INTERNAL,
+     CPTPR_ALL
+   };
+
+  /**
+   * <p> This (read-only) attribute provides an indication of the type 
+   * of the FD. It may have one of the following values: <br>
+   * "FDT_SINGLETON": The FD contains at most one MFD.
+   * "FDT_NETWORK": The FD may contain more than one MFD.
+   * </p>
+   **/
+typedef string FDType_T; 
+
+  /**
+   * <p>A list or transmission parameter group names.</p>
+   **/
+   typedef sequence<string> ParameterGroupsList_T;
+
+  /**
+   * <p>A flow domain is associated with a set of flow domain edge CPTPs and
+   * matrix flow domains. Connectivity can be created between flow points 
+
+   * contained by flow domain edge CPTPs through flow domain fragments.<br>
+   * The read/write attributes can be set by the NMS by either the common methods 
+   * of the common::Common_I interface or by the createFlowDomain(), 
+   * modifyFlowDomain(), associateMFDsWithFlowDomain(), 
+   * deAssociateMFDsFromFlowDomain(), associateCPTPsWithFlowDomain(), 
+   * deAssociateCPTPsFromFlowDomain()
+   * methods of the FlowDomainMgr_I interface.
+   * </p>
+   *
+   * globaldefs::NamingAttributes_T <b>name</b>:
+   * <br>The name represents the name of the flow domain
+   * which is assigned by the EMS upon creation. The EMS is responsible
+   * for guaranteeing the uniqueness of the name within the context
+   * of the FlowDomainMgr_I. See    * <a href=../../../supportingDocumentation/SD1-25_objectNaming.pdf >SD1-25 SD1-25 Object Naming</a>
+ for the naming of flow domains. <br>
+   *
+   * string <b>userLabel</b>:
+   * <br>The user label of the flow domain is NMS data. The EMS may choose to
+   * display the value of the attribute to the EMS user, but this is not a 
+   * requirement. <br>
+   *
+   * string <b>nativeEMSName</b>:
+   * <br>The name represents how the flow domain is referred to on EMS displays.
+   * Its aim is to provide a "nomenclature bridge" to aid relating information
+   * presented on NMS displays to EMS displays (via GUI cut through).
+   * The native name is defaulted to a NULL string. However, this could
+   * be used by the EMS for its implementation dependent purpose.<br>
+   *
+   * string <b>owner</b>:
+   * <br>The owner is provisionable by the NMS.<br>
+   *
+   * transmissionParameters::LayeredParameterList_T <b>transmissionParams</b>:
+   * <br>A list of layer rates on which connectivity can be established in the
+   * flow domain together with a set of connectionless technology parameters for 
+   * each layer rate. Refer to chapter "Connectionless Technology Parameters" of the
+   * supporting document <a href=../../../supportingDocumentation/SD1-16_LayeredParameters.pdf > SD1-16_LayeredParameters.pdf</a>
+ 
+   * for details of the currently defined
+   * connectionless parameters.<br>
+   *
+   * string <b>networkAccessDomain</b>:
+   * <br> The Network Access Domain to which this flow domain has been assigned
+   * to.<br>
+   *
+   * ConnectivityState_T <b>fDConnectivityState</b>:
+   * <br>Indication about the server layer connectivity between matrix flow
+   * domains associated to the flow domain.<br>
+   * 
+   * FDType_T <b>fdType</b>:
+   * <br> This (read-only) attribute provides an indication of the type of the FD. 
+   * <br>
+   *
+   * globaldefs::NVSList_T <b>additionalInfo</b>:
+   * <br>This attribute allows the communication from the EMS to the NMS of  
+   * additional information which is not explicitly modelled, e.g. vendor specific
+   * parameters. <br>
+   * <br>
+   **/
+   struct FlowDomain_T
+
+   {
+     globaldefs::NamingAttributes_T name;
+     string userLabel;
+     string nativeEMSName;
+     string owner;
+     transmissionParameters::LayeredParameterList_T transmissionParams;
+     string networkAccessDomain;
+     ConnectivityState_T fDConnectivityState;
+     FDType_T fdType;
+     globaldefs::NVSList_T additionalInfo;
+   };
+
+  /**
+   * <p>Sequence of FlowDomain_T objects.</p>
+   **/
+   typedef sequence<FlowDomain_T> FDList_T;
+
+  /**
+   * <p>In order to allow the NMS to deal with a large number of 
+   * flow domain objects, iterators are used.</p>
+   **/
+   interface FDIterator_I
+   {
+      boolean next_n(in  unsigned long   how_many,
+                     out FDList_T fdList)
+        raises (globaldefs::ProcessingFailureException);
+
+      unsigned long getLength()
+        raises (globaldefs::ProcessingFailureException);
+
+      void destroy()
+        raises (globaldefs::ProcessingFailureException);
+   };
+
+  /**
+   * <p>The read/write attributes required for the creation of an
+   * flow domain on the EMS are packed together in an FDCreateData
+   * structure which the NMS will pass to the EMS at flow domain
+   * creation time.</p>
+   *
+   * globaldefs::NamingAttributes_T <b>name</b>:
+   * <br>The identifier of the flow domain which will be used over the interface.
+   * The EMS has to make sure that the name of the flow domain is unique within the
+   * EMS. If no name is provided by the NMS, the EMS has to define a
+   * unique name.<br>
+   *
+   * string <b>userLabel</b>:
+   * <br>An userLabel may be specified by the NMS. May be empty.<br>
+   *
+   * boolean <b>forceUniqueness</b>:
+   * <br>Specifies whether uniqueness of the userLabel is required amongst flow
+   * domains of the EMS. In case of uniqueness, the operation will fail if the
+   * userLabel is already in use.<br>
+   *
+   * string <b>owner</b>:
+   * <br>An owner may be specified by the NMS. May be empty.<br>
+   *
+   * string <b>networkAccessDomain</b>:
+   * <br> The Network Access Domain to which the flow domain shall be assigned
+   * to.<br>
+   *
+   * globaldefs::NamingAttributesList_T <b>mfds</b>:
+   * <br>Identifies the list of existing matrix flow domains to be associated to
+   * the flow domain. The MFDs must not already be associated to another flow domain.
+   * This may be an empty list.<br>
+   *
+   * transmissionParameters::LayeredParameterList_T <b>transmissionParams</b>:
+   * <br>A list of layer rates on which connectivity can be established in the
+   * flow domain together with a set of connectionless parameters for each layer
+   * rate. Refer to chapter "Connectionless Technology Parameters" of the supporting
+   * document <a href=../../../supportingDocumentation/SD1-16_LayeredParameters.pdf > SD1-16_LayeredParameters.pdf</a> 
+   * for details of the currently defined connectionless
+   * parameters.<br>
+   *
+   * globaldefs::NVSList_T <b>additionalCreationInfo</b>:
+   * <br>Additional creation information may be specified by the NMS. This may
+   * be an empty list.<br>
+   *<br>
+   **/
+   struct FDCreateData_T
+   {
+     globaldefs::NamingAttributes_T name;
+     string userLabel;
+     boolean forceUniqueness;
+     string owner;
+     string networkAccessDomain;
+     globaldefs::NamingAttributesList_T mfds;
+     transmissionParameters::LayeredParameterList_T transmissionParams;
+
+     globaldefs::NVSList_T additionalCreationInfo;
+   };
+
+  /**
+   * <p>The read/write attributes required for the modification of a
+   * flow domain on the EMS are packed together in an FDModifyData
+   * structure which the NMS will pass to the EMS in a request to modify an 
+   * existing flow domain.</p>
+   *
+   * string <b>userLabel</b>:
+   * <br>An userLabel may be specified by the NMS. May be empty.<br>
+   *
+   * boolean <b>forceUniqueness</b>:
+   * <br>Specifies whether uniqueness of the userLabel is required amongst
+   * flow domains of the EMS. In case of uniqueness, the operation will fail
+   * if the userLabel is already in use.<br>
+   *
+   * string <b>owner</b>:
+   * <br>An owner may be specified by the NMS. May be empty.<br>
+   *
+   * string <b>networkAccessDomain</b>:
+   * <br> The Network Access Domain to which the flow domain shall be assigned
+   * to.<br>
+   *
+   * transmissionParameters::LayeredParameterList_T <b>transmissionParams</b>:
+   * <br>This list specifies the connectionless parameters that shall be modified.
+   * As an input only the list of parameters to be changed, removed, or added
+   * shall be provided. If an entry is to be removed, "-" must be specified as 
+   * a value. Refer to chapter "Connectionless Technology Parameters" of the supporting
+   * document <a href=../../../supportingDocumentation/SD1-16_LayeredParameters.pdf > SD1-16_LayeredParameters.pdf</a> for details of the currently defined connectionless
+   * parameters.<br>
+   *
+   * globaldefs::NVSList_T <b>additionalModificationInfo</b>:
+   * <br>Additional modification information may be specified by the NMS.<br>
+   *<br>
+   **/
+   struct FDModifyData_T
+   {
+     string userLabel;
+     boolean forceUniqueness;
+     string owner;
+     string networkAccessDomain;
+     transmissionParameters::LayeredParameterList_T transmissionParams;
+     globaldefs::NVSList_T additionalModificationInfo;
+   };
+
+
+  /**
+   * <p>A matrix flow domain is associated with a set of CPTPs. It reflects
+   * an atomic switching matrix.<br>
+   * The read/write attributes can be set by the NMS by either the common methods 
+   * of the common::Common_I interface or by the createMFD(), modifyMFD() 
+   * methods of the FlowDomainMgr_I interface.
+   * </p>
+   *
+   * globaldefs::NamingAttributes_T <b>name</b>:
+   * <br>The name represents the name of the matrix flow domain
+   * which is assigned by the EMS upon creation. The EMS is responsible
+   * for guaranteeing the uniqueness of the name within the context
+   * of the FlowDomainMgr_I.<br>
+   *
+   * string <b>userLabel</b>:
+   * <br>The user label of the matrix flow domain is NMS data. The EMS may choose
+   * to display the value of the attribute to the EMS user, but this is not a
+   * requirement. <br>
+   *
+   * string <b>nativeEMSName</b>:
+   * <br>The name represents how the matrix flow domain is referred to on
+   * EMS displays. Its aim is to provide a "nomenclature bridge" to aid
+   * relating information presented on NMS displays to EMS displays
+   * (via GUI cut through). The native name is defaulted to a NULL string.
+   * However, this could be used by the EMS for its implementation dependent
+   * purpose.<br>
+   *
+   * string <b>owner</b>:
+   * <br>The owner is provisionable by the NMS.<br>
+   *
+   * transmissionParameters::LayeredParameterList_T <b>transmissionParams</b>:
+   * <br>A list of connectionless technology-specific parameters associated 
+   * with the different connectionless layers that are supported by the matrix    * flow domain. Refer to chapter "Connectionless Technology Parameters" of the
+   * supporting document <a href=../../../supportingDocumentation/SD1-16_LayeredParameters.pdf > SD1-16_LayeredParameters.pdf</a> for details of the currently defined
+   * connectionless parameters.<br>
+   *
+   * string <b>networkAccessDomain</b>:
+   * <br> The Network Access Domain to which this MFD is assigned.</br>
+   *
+   * boolean <b>flexible</b>;
+   * <br>Indicates whether the MFD is fixed (i.e., cannot be configured by
+   * the NMS) or flexible.<br>
+   *
+   * globaldefs::NVSList_T <b>additionalInfo</b>:
+   * <br>This attribute allows the communication from the EMS to the NMS of  
+   * additional information which is not explicitly modelled. This concerns
+   * in particular vendor specific parameters.<br>
+   * <br>
+   **/
+   struct MatrixFlowDomain_T
+   {
+     globaldefs::NamingAttributes_T name;
+     string userLabel;
+     string nativeEMSName;
+     string owner;
+     transmissionParameters::LayeredParameterList_T transmissionParams;
+     string networkAccessDomain;
+     boolean flexible;
+     globaldefs::NVSList_T additionalInfo;
+   };
+
+  /**
+   * <p>Sequence of MatrixFlowDomain_T objects.</p>
+   **/
+
+   typedef sequence<MatrixFlowDomain_T> MFDList_T;
+
+  /**
+   * <p>The read/write attributes required for the creation of a
+   * floating termination point on the EMS are packed together in an 
+   * FTPCreateData structure which the NMS will pass to the EMS at 
+   * FTP creation time.</p>
+   *
+   * <p>The FTP is created in unconnected state (i.e., 
+   * the connectionstate attribute has the value TPCS_NOT_CONNECTED;
+   * see terminationPoint::TPConnectionState_T). </p>
+   *
+   * globaldefs::NamingAttributes_T <b>equipmentName</b>:
+   * <br>The identifier of the equipment hosting the new FTP in the NE.
+   * <br>
+   *
+   * string <b>userLabel</b>:
+   * <br>An userLabel may be specified by the NMS. May be empty.<br>
+   *
+   * boolean <b>forceUniqueness</b>:
+   * <br>Specifies whether uniqueness of the userLabel is required amongst
+   * FTPs of the EMS. In case of uniqueness, the operation will fail if the
+   * userLabel is already in use.<br>
+   *
+   * string <b>owner</b>:
+   * <br>An owner may be specified by the NMS. May be empty.<br>
+   *
+   * string <b>networkAccessDomain</b>:
+   * <br> The Network Access Domain to which this FTP
+   * has been assigned to.<br>
+   *
+   * globaldefs::NamingAttributes_T <b>ingressTransmissionDescriptorName</b>:
+   * <br>The FTP may have an optional reference to an 
+   * ingress (incoming) Transmission Descriptor. <br>
+   *
+   * globaldefs::NamingAttributes_T <b>egressTransmissionDescriptorName</b>:
+   * <br>The FTP may have an optional reference to an 
+
+   * egress (outgoing) Transmission Descriptor.  <br>
+   *
+   *
+   * TerminationMode_T <b>tpMappingMode</b>:

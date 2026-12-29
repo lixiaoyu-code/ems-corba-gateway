@@ -1,0 +1,22 @@
+ems:
+  corba:
+    host: ""
+    port: 2809
+    nameservice-port: 2089
+    username: ""
+    password: ""
+    connect-timeout: 5000
+    request-timeout: 30000
+    heartbeat-interval: 30
+    max-reconnect-attempts: 3
+    ems-session-factory-name: EmsSessionFactory   # 厂商不同时可覆盖此值
+    exclude-methods:
+      - getEventChannel
+      - getEmsSession
+      - getAllActiveAlarms
+      - getAllUnacknowledgedActiveAlarms
+      - getAllEMSAndMEActiveAlarms
+      - getAllEMSSystemActiveAlarms
+      - getAllEMSAndMEUnacknowledgedActiveAlarms
+      - getAllEMSSystemUnacknowledgedActiveAlarms
+      - getHistoryAlarmDataByPull

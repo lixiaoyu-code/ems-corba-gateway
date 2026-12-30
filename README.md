@@ -117,11 +117,104 @@ Content-Type: application/json
 GET /api/corba/connection
 ```
 
+响应结构同上。
+
 ### 断开连接
 
 ```
 DELETE /api/corba/connection
 ```
+
+**响应示例**
+
+```json
+{
+  "status": "DISCONNECTED",
+  "config": null
+}
+```
+
+`status` 枚举值：`CONNECTED` / `CONNECTING` / `DISCONNECTED` / `ERROR`。  
+`config` 在已连接时包含 `host`、`nameservicePort`、`username`（密码不返回）；未连接时为 `null`。
+
+### 查询连接状态（详细）
+
+```
+GET /api/corba/connection
+```
+
+响应结构同上。
+
+---
+
+### 调用 EMS 方法
+
+```
+POST /api/corba/invoke
+Content-Type: application/json
+```
+
+```json
+{
+  "method": "getAllTopLevelSubnetworks",
+  "params": {},
+  "maxIterations": 10
+}
+```
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `method` | string | 方法名，必须在白名单内（见下文）。同名方法来自不同 Manager 时用 `ManagerName.methodName` 格式 |
+| `params` | object | key 为 IDL 参数名，value 为 JSON 值；`out` 参数无需传入 |
+| `maxIterations` | integer | Iterator 场景最大翻页轮次，默认 1 |
+
+**成功响应**
+
+```json
+{
+  "success": true,
+  "returnValue": "...",
+  "outParams": {
+    "subnetworkList": [...]
+  },
+  "error": null
+}
+```
+
+**失败响应**
+
+```json
+{
+  "success": false,
+  "returnValue": null,
+  "outParams": null,
+  "error": {
+    "code": "INVALID_METHOD",
+    "message": "Method not allowed: deleteNE",
+    "detail": null
+  }
+}
+```
+
+| `error.code` | HTTP 状态码 | 含义 |
+|---|---|---|
+| `INVALID_METHOD` | 405 | 方法不在白名单 |
+| `SESSION_UNAVAILABLE` | 503 | CORBA 会话未建立或已断开 |
+| `TYPE_CONVERT_ERROR` | 400 | 请求参数无法转换为对应 IDL 类型 |
+
+### 查询可调用方法列表
+
+```
+GET /api/corba/methods
+```
+
+返回当前白名单中所有可调用的方法名集合：
+
+```json
+["getAllTopLevelSubnetworks", "getNEs", "EmsInventoryMgr_I.getRoutes", ...]
+```
+
+白名单规则：只允许 `get*` / `find*` 前缀方法；告警类批量方法（如 `getAllActiveAlarms`）及 `getEventChannel`、`getEmsSession` 等被内置排除；`application.yml` 中 `ems.corba.exclude-methods` 可追加排除项。
 
 ---
 

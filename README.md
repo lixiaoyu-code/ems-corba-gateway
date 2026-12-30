@@ -202,6 +202,120 @@ Content-Type: application/json
 | `SESSION_UNAVAILABLE` | 503 | CORBA 会话未建立或已断开 |
 | `TYPE_CONVERT_ERROR` | 400 | 请求参数无法转换为对应 IDL 类型 |
 
+#### 名称大小写敏感
+
+- `method` 与 `params` 的 key 必须与 IDL 定义**完全一致**（区分大小写）：方法名按 Java 反射注册的原始方法名精确匹配，参数名按 IDL 生成的参数名精确匹配（代码中为 `params.get(pName)`，不做任何忽略大小写处理）。例如 IDL 中是 `how_many`，填 `howMany` 或 `How_Many` 均不生效，该参数会被当作 `null` 传入，可能导致 EMS 侧报错。
+- IDL struct 的字段名同样区分大小写，如 `NameAndStringValue_T` 的字段是 `name` / `value`（小写），填 `Name` / `Value` 会转换失败并返回 `TYPE_CONVERT_ERROR`。
+
+#### 具体调用示例
+
+**示例 1：无入参方法 — `getEMS`**
+
+IDL 签名：`void getEMS(out EMS_T emsInfo)`，无 `in` 参数。
+
+```json
+POST /api/corba/invoke
+{
+  "method": "getEMS",
+  "params": {}
+}
+```
+
+响应：
+
+```json
+{
+  "success": true,
+  "returnValue": null,
+  "outParams": {
+    "emsInfo": {
+      "name": [{"name": "EMS", "value": "HUAWEI/NCE"}],
+      "userLabel": "NCE",
+      "nativeEMSName": "NCE",
+      "emsVersion": "V800R022C10",
+      "type": "TRANSPORT"
+    }
+  }
+}
+```
+
+---
+
+**示例 2：Iterator 分页方法 — `getAllManagedElements`**
+
+IDL 签名：`void getAllManagedElements(in unsigned long how_many, out ManagedElementList_T meList, out ManagedElementIterator_I meIt)`
+
+`how_many` 是每批最多返回条数；`meList` 和 `meIt` 是 `out` 参数，无需传入。`maxIterations` 控制最多翻几批（总条数 ≤ `how_many × maxIterations`）。
+
+```json
+POST /api/corba/invoke
+{
+  "method": "getAllManagedElements",
+  "params": {
+    "how_many": 100
+  },
+  "maxIterations": 5
+}
+```
+
+响应：
+
+```json
+{
+  "success": true,
+  "returnValue": null,
+  "outParams": {
+    "_batches": [
+      [{"name": [...], "userLabel": "NE-001", ...}, ...],
+      [...]
+    ]
+  }
+}
+```
+
+> `_batches` 是所有批次的合并数组，每个元素是一批 ME 列表。
+
+---
+
+**示例 3：带 NamingAttributes 入参 — `getManagedElement`**
+
+IDL 签名：`void getManagedElement(in NamingAttributes_T managedElementName, out ManagedElement_T me)`
+
+`NamingAttributes_T` 在 IDL 中是 `sequence<NameAndStringValue_T>`（即键值对数组），用于标识对象的层次名称。Java 侧映射为 `NameAndStringValue_T[]`，每个元素有 `name` 和 `value` 两个字段。
+
+```json
+POST /api/corba/invoke
+{
+  "method": "getManagedElement",
+  "params": {
+    "managedElementName": [
+      {"name": "EMS", "value": "HUAWEI/NCE"},
+      {"name": "ME",  "value": "NE-001"}
+    ]
+  }
+}
+```
+
+响应：
+
+```json
+{
+  "success": true,
+  "returnValue": null,
+  "outParams": {
+    "me": {
+      "name": [{"name": "EMS", "value": "HUAWEI/NCE"}, {"name": "ME", "value": "NE-001"}],
+      "userLabel": "NE-001",
+      "nativeEMSName": "DEVICE-A",
+      "neType": "OSN9800",
+      "softwareVersion": "V200R002C50"
+    }
+  }
+}
+```
+
+> 具体的层次键（`EMS`、`ME` 等）和取值格式由各厂商 EMS 决定，接入前需向厂商确认对象命名规范（MTNM SD1-25）。
+
 ### 查询可调用方法列表
 
 ```
